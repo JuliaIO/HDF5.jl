@@ -75,6 +75,9 @@ jobs:
             julia-wordsize: '32'
           - os: macOS-26
             julia-wordsize: '32'
+          # Upstream Julia is phasing out support for 32-bit Windows:
+          - os: windows-2025
+            julia-wordsize: '32'
           # Exclude 32-bit on Linux ARM
           - os: ubuntu-24.04-arm
             julia-wordsize: '32'
