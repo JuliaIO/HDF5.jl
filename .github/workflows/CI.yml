@@ -14,7 +14,7 @@ jobs:
   # image is not trivial; some debugging is necessary.
   #
   # HDF5-system-libs:
-  #   name: julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }} (system libhdf5 + mpich)
+  #   name: julia ${{ matrix.version }} - ${{ matrix.os }} (system libhdf5 + mpich)
   #   runs-on: ${{ matrix.os }}
   #   timeout-minutes: 20
   #   strategy:
@@ -24,8 +24,6 @@ jobs:
   #         - '1'
   #       os:
   #         - ubuntu-20.04 # required for libhdf5 v1.10.4 support
-  #       arch:
-  #         - x64
   #   steps:
   #     - name: Install libraries
   #       run: |
@@ -37,7 +35,6 @@ jobs:
   #     - uses: julia-actions/setup-julia@v3
   #       with:
   #         version: ${{ matrix.version }}
-  #         arch: ${{ matrix.arch }}
   #     - uses: julia-actions/julia-buildpkg@v1
   #     - name: Configure MPI.jl
   #       shell: julia --color=yes {0}
@@ -47,48 +44,51 @@ jobs:
   #     - uses: julia-actions/julia-runtest@v1
 
   HDF5:
-    name: julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }} - ${{ matrix.hdf5_jll }}
+    name: julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.julia-wordsize }} - ${{ matrix.hdf5_jll }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
+        os:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - macOS-15-intel
+          - macOS-26 # Apple Silicon
+          - windows-2025
+        version:
+          - '1.10'
+          - '1'
+          - nightly
+        julia-wordsize:
+          - '32'
+          - '64'
+        hdf5_jll:
+          - latest
         include:
-          # We need to keep the association between OS and ARCH, and
-          # there is no good way to express this as a matrix. Hence we
-          # duplicate for all Julia versions.
-          # Keep coverage for Julia 1.10 with HDF5_jll 1.12
-          # The known-bad combination is Julia 1.12 or later with HDF5_jll 1.12
-          - {version: '1.10', os: ubuntu-24.04, arch: x64, hdf5_jll: '1.12'}
-          - {version: '1.10', os: ubuntu-24.04, arch: x64, hdf5_jll: 'latest'}
-          - {version: '1.10', os: ubuntu-24.04, arch: x86, hdf5_jll: 'latest'}
-          - {version: '1.10', os: ubuntu-24.04-arm, arch: aarch64, hdf5_jll: 'latest'}
-          - {version: '1.10', os: macOS-15-intel, arch: x64, hdf5_jll: 'latest'}
-          - {version: '1.10', os: macOS-26, arch: aarch64, hdf5_jll: 'latest'}
-          - {version: '1.10', os: windows-2025, arch: x64, hdf5_jll: 'latest'}
-          - {version: '1.10', os: windows-2025, arch: x86, hdf5_jll: 'latest'}
-          - {version: '1', os: ubuntu-24.04, arch: x64, hdf5_jll: '1.14'}
-          - {version: '1', os: ubuntu-24.04, arch: x64, hdf5_jll: 'latest'}
-          - {version: '1', os: ubuntu-24.04, arch: x86, hdf5_jll: 'latest'}
-          - {version: '1', os: ubuntu-24.04-arm, arch: aarch64, hdf5_jll: 'latest'}
-          - {version: '1', os: macOS-15-intel, arch: x64, hdf5_jll: 'latest'}
-          - {version: '1', os: macOS-26, arch: aarch64, hdf5_jll: 'latest'}
-          - {version: '1', os: windows-2025, arch: x64, hdf5_jll: 'latest'}
-          - {version: '1', os: windows-2025, arch: x86, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: ubuntu-24.04, arch: x64, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: ubuntu-24.04, arch: x86, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: ubuntu-24.04-arm, arch: aarch64, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: macOS-15-intel, arch: x64, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: macOS-26, arch: aarch64, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: windows-2025, arch: x64, hdf5_jll: 'latest'}
-          - {version: 'nightly', os: windows-2025, arch: x86, hdf5_jll: 'latest'}
+          # Keep coverage for Julia 1.10 with HDF5_jll 1.12:
+          - {version: '1.10', os: ubuntu-24.04, julia-wordsize: '64', hdf5_jll: '1.12'}
+          - {version: '1', os: ubuntu-24.04, julia-wordsize: '64', hdf5_jll: '1.14'}
+        exclude:
+          # There are no 32-bit builds of Julia for macOS:
+          - os: macOS-15-intel
+            julia-wordsize: '32'
+          - os: macOS-26
+            julia-wordsize: '32'
+          # Exclude 32-bit on Linux ARM
+          - os: ubuntu-24.04-arm
+            julia-wordsize: '32'
+          # Exclude Julia 1.12 or later with HDF5_jll 1.12 is a known-bad combination
+          # But it's already not included in the matrix, so no need to manually exclude
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/cache@v3
       - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
-          arch: ${{ matrix.arch }}
+          # If wordsize is 32, set arch to x86
+          # Otherwise, set arch to the architecture of the underlying virtual machine
+          arch: ${{ matrix.julia-wordsize == '32' && 'x86' || runner.arch }}
       - uses: julia-actions/julia-buildpkg@v1
       - name: Pin HDF5_jll to ${{ matrix.hdf5_jll }}
         if: ${{ matrix.hdf5_jll != 'latest' }}
@@ -146,7 +146,7 @@ jobs:
           project: HDF5TreeCompletion
 
   integration:
-    name: ${{ matrix.package.repo }} - julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }}
+    name: ${{ matrix.package.repo }} - julia ${{ matrix.version }} - ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -156,8 +156,6 @@ jobs:
           - '1'
         os:
           - ubuntu-latest
-        arch:
-          - x64
         package:
           - {user: JuliaIO, repo: MAT.jl}
           - {user: JuliaIO, repo: JLD.jl}
@@ -167,7 +165,6 @@ jobs:
       - uses: julia-actions/setup-julia@v3
         with:
           version: ${{ matrix.version }}
-          arch: ${{ matrix.arch }}
       - uses: julia-actions/julia-buildpkg@v1
       - name: Clone ${{ matrix.package.repo }}
         uses: actions/checkout@v7
