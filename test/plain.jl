@@ -342,8 +342,7 @@ end
     @test !haskey(hid, "A")
     dset = create_dataset(hid, "attr", datatype(Int), (0,))
     @test !haskey(attributes(dset), "attr")
-    # broken test - writing attributes does not check that the stride is correct
-    @test_skip @test_throws ArgumentError write(dset, "attr", A)
+    @test_throws ArgumentError write(dset, "attr", A)
     @test !haskey(attributes(dset), "attr")
     close(hid)
 
@@ -742,6 +741,39 @@ end # testset null and undefined
         fid["x"] = zeros(10, 10)
     end
 end # writing abstract arrays
+
+@testset "Contiguity of multidimensional buffers" begin
+    data = reshape(collect(1:8), 2, 2, 2)
+    # Both views have unit first stride, but only the second is contiguous.
+    plane = view(data, :, 1, :)
+    slab = view(data, :, :, 2)
+    mktempdir() do dir
+        h5open(joinpath(dir, "views.h5"), "w") do f
+            @test_throws ArgumentError write(f, "plane", plane)
+            @test !haskey(f, "plane")
+            @test_throws ArgumentError write(f, "thin", view(data, :, 1:1, :))
+
+            f["slab"] = slab
+            @test read(f["slab"]) == slab
+            # A singleton dimension may have an arbitrary stride.
+            single = view(data, :, 1:2:1, 1)
+            f["single"] = single
+            @test read(f["single"]) == single
+            empty_view = view(data, :, 1, 1:0)
+            f["empty"] = empty_view
+            @test read(f["empty"]) == empty_view
+
+            dest = zeros(Int, size(data))
+            @test_throws ArgumentError copyto!(view(dest, :, 1, :), f["slab"])
+            @test all(iszero, dest)
+            copyto!(view(dest, :, :, 1), f["slab"])
+            @test dest[:, :, 1] == slab
+
+            dset = create_dataset(f, "chunked", datatype(Int), (2, 2); chunk=(2, 2))
+            @test_throws ArgumentError HDF5.write_chunk(dset, 0, plane)
+        end
+    end
+end
 
 # issue #705
 @testset "empty and 0-size arrays" begin
