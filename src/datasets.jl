@@ -465,6 +465,22 @@ write_dataset(
     dset::Dataset, memtype::Datatype, x, xfer::DatasetTransferProperties=dset.xfer
 ) = API.h5d_write(dset, memtype, API.H5S_ALL, API.H5S_ALL, xfer, x)
 
+# HDF5 uses a contiguous buffer in Julia's column-major order. A view
+# can have unit first stride but skip data between columns or planes.
+_check_contiguous(::DenseArray) = nothing
+function _check_contiguous(buf::AbstractArray)
+    isempty(buf) && return nothing
+    expected = 1
+    for dim in 1:ndims(buf)
+        n = size(buf, dim)
+        n == 1 && continue # The stride is unused on singleton dimensions.
+        stride(buf, dim) == expected ||
+            throw(ArgumentError("HDF5 requires a contiguous column-major buffer"))
+        expected *= n
+    end
+    return nothing
+end
+
 # type-specific behaviors
 function _check_invalid(dataset::Dataset, buf::AbstractArray)
     # Close the datatype explicitly: its finalizer cannot release the handle once the
@@ -481,9 +497,7 @@ function _check_invalid(dataset::Dataset, buf::AbstractArray)
             "Invalid number of bytes: $num_bytes_buf != $num_bytes_dset, for dataset \"$(name(dataset))\""
         )
     )
-    stride(buf, 1) == 1 || throw(
-        ArgumentError("Cannot read/write arrays with a different stride than `Array`")
-    )
+    _check_contiguous(buf)
 end
 function read_dataset(
     dataset::Dataset,

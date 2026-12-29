@@ -138,9 +138,7 @@ Helper method to write chunks via 0-based offsets `offset` as a `Tuple`.
 function write_chunk(
     dataset_id, offset, buf::AbstractArray; dxpl_id=API.H5P_DEFAULT, filter_mask=0
 )
-    # Borrowed from write_dataset stride detection
-    stride(buf, 1) == 1 ||
-        throw(ArgumentError("Cannot write arrays with a different stride than `Array`"))
+    _check_contiguous(buf)
     API.h5d_write_chunk(dataset_id, dxpl_id, filter_mask, offset, sizeof(buf), buf)
 end
 

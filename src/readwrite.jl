@@ -88,6 +88,7 @@ The output buffer must be convertible to a pointer and have a contiguous layout.
 function Base.copyto!(
     output_buffer::AbstractArray{T}, obj::DatasetOrAttribute, I...
 ) where {T}
+    _check_contiguous(output_buffer)
     dtype = datatype(obj)
     val = nothing
     try

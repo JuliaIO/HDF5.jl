@@ -179,6 +179,7 @@ function write_attribute(attr::Attribute, memtype::Datatype, x::AbstractArray{T}
         )
     )
     if isbitstype(T)
+        _check_contiguous(x)
         API.h5a_write(attr, memtype, x)
     else
         jl_type = get_mem_compatible_jl_type(memtype)
