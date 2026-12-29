@@ -1,5 +1,7 @@
 module HDF5
 
+# Hello world
+
 using Base: unsafe_convert
 using Mmap: Mmap
 # needed for filter(f, tuple) in julia 1.3
