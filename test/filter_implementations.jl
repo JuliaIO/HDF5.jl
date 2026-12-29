@@ -9,8 +9,17 @@ using H5Zzstd, H5Zbzip2, H5ZChunkCodecZstd, H5ZChunkCodecBzip2
 # H5ZzstdC registers the native Zstandard plugin that H5ZzstdC_jll packages. The plugin is
 # built against one HDF5_jll, so H5ZzstdC is an optional test dependency; see test/runtests.jl.
 const H5ZZSTDC = Base.PkgId(Base.UUID("5d173fe8-36d8-48cf-84f5-62a4ee20ff3e"), "H5ZzstdC")
-const H5ZzstdC =
-    Base.locate_package(H5ZZSTDC) === nothing ? nothing : Base.require(H5ZZSTDC)
+const H5ZzstdC = if Base.locate_package(H5ZZSTDC) === nothing
+    nothing
+else
+    try
+        Base.require(H5ZZSTDC)
+    catch err
+        # e.g. H5ZzstdC_jll fails to precompile on 32-bit Linux with Julia 1.13
+        @info "H5ZzstdC could not be loaded; skipping its test" exception = err
+        nothing
+    end
+end
 
 # Filter implementations used to exercise the registry without depending on any codec.
 # They XOR every byte with a constant; the constant tells us which implementation ran.
