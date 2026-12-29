@@ -282,7 +282,8 @@ function get_jl_type(obj)
     end
 end
 
-Base.eltype(dset::Union{Dataset,Attribute}) = get_jl_type(dset)
+Base.eltype(::Dataset{T}) where {T} = T
+Base.eltype(attr::Attribute) = get_jl_type(attr)
 
 function get_mem_compatible_jl_type(obj_type::Datatype)
     class_id = API.h5t_get_class(obj_type)
@@ -466,6 +467,30 @@ do_normalize(::Type{NamedTuple{T,U}}) where {U,T} =
     any(i -> do_normalize(fieldtype(U, i)), 1:fieldcount(U))
 do_normalize(::Type{T}) where {T<:Union{Cstring,FixedString,FixedArray,VariableArray}} =
     true
+
+"""
+    HDF5.normalized_jl_type(::Type{T})
+    HDF5.normalized_jl_type(obj::Union{Dataset,Attribute})
+
+The Julia type actually returned by `read`/`getindex` for a value whose memory-compatible
+type (see `get_mem_compatible_jl_type`) is `T`. This mirrors the runtime conversions of
+`_normalize_types`/`do_normalize` at the type level, e.g. `Cstring` and `FixedString`
+normalize to `String`. For an object, this is the element type that `read(obj)` produces,
+which is not necessarily `get_jl_type(obj)`.
+"""
+normalized_jl_type(::Type{T}) where {T} = T
+normalized_jl_type(::Type{<:Union{Cstring,FixedString}}) = String
+normalized_jl_type(::Type{VariableArray{T}}) where {T} = Vector{normalized_jl_type(T)}
+normalized_jl_type(::Type{FixedArray{T,dims,L}}) where {T,dims,L} =
+    Array{normalized_jl_type(T),length(dims)}
+function normalized_jl_type(::Type{NamedTuple{K,U}}) where {K,U}
+    do_normalize(NamedTuple{K,U}) || return NamedTuple{K,U}
+    return NamedTuple{
+        K,Tuple{ntuple(i -> normalized_jl_type(fieldtype(U, i)), fieldcount(U))...}
+    }
+end
+normalized_jl_type(::Dataset{T}) where {T} = T
+normalized_jl_type(attr::Attribute) = normalized_jl_type(get_jl_type(attr))
 
 do_reclaim(::Type{T}) where {T} = false
 do_reclaim(::Type{NamedTuple{T,U}}) where {U,T} =

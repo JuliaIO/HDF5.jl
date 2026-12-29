@@ -186,17 +186,42 @@ Base.unsafe_convert(::Type{API.hid_t}, g::Group) = g.id
     HDF5.Dataset
 
 A mutable wrapper for a HDF5 Dataset `HDF5.API.hid_t`.
+
+`Dataset{T,N}` is an `AbstractArray{T,N}` where `T` is the type returned by `read` and
+`N` the number of dimensions, both determined when the dataset is opened. It is not a
+`DiskArrays.AbstractDiskArray`; see HDF5DiskArrays.jl for one.
 """
-mutable struct Dataset
+mutable struct Dataset{T,N} <: AbstractArray{T,N}
     id::API.hid_t
     file::File
     xfer::DatasetTransferProperties
 
-    function Dataset(id, file, xfer=DatasetTransferProperties())
-        dset = new(id, file, xfer)
+    function Dataset{T,N}(id, file, xfer=DatasetTransferProperties()) where {T,N}
+        dset = new{T,N}(id, file, xfer)
         finalizer(API.try_close_finalizer, dset)
         dset
     end
+end
+
+# Infer the element type and dimensionality from the dataset's own datatype/dataspace.
+# `T` is the *normalized* type that `read`/`getindex` return (e.g. `String` for a
+# `Cstring`-backed dataset), as required by the `AbstractArray` interface.
+function Dataset(
+    id::API.hid_t, file::File, xfer::DatasetTransferProperties=DatasetTransferProperties()
+)
+    dtype = Datatype(API.h5d_get_type(id), file)
+    T = try
+        normalized_jl_type(get_jl_type(dtype))
+    finally
+        close(dtype)
+    end
+    dspace = Dataspace(API.h5d_get_space(id))
+    N = try
+        ndims(dspace)
+    finally
+        close(dspace)
+    end
+    return Dataset{T,N}(id, file, xfer)
 end
 Base.cconvert(::Type{API.hid_t}, dset::Dataset) = dset
 Base.unsafe_convert(::Type{API.hid_t}, dset::Dataset) = dset.id

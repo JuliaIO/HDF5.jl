@@ -26,6 +26,9 @@ Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases)
   now throw an informative error instead of silently doing something unrelated to a real
   HDF5 copy (use `copy_object` to copy an HDF5 object). `delete!(store, path)` is now
   supported as an alias for `delete_object`. `==`/`hash` remain identity-based as before.
+* `HDF5.Dataset` is now a parametric type, `Dataset{T,N} <: AbstractArray{T,N}`, so a dataset is a regular Julia array. `T` is the type returned by `read` (e.g. `String` for string datasets) and `N` the number of dimensions. **Breaking**: opening a dataset now queries its datatype and dataspace up front, so datatype-mapping errors surface when the dataset is opened rather than at the first read. Generic `AbstractArray` operations (`sum`, `collect`, broadcasting, ...) now work, reading one element at a time.
+* New `HDF5.read_block!`/`HDF5.write_block!` read and write a hyperslab given by unit ranges, and `HDF5.normalized_jl_type` gives the Julia type that `read` returns for a dataset or attribute.
+* New package [HDF5DiskArrays.jl](https://github.com/JuliaIO/HDF5.jl/tree/master/HDF5DiskArrays) provides `HDF5DiskArrays.Dataset`, a wrapper implementing the [DiskArrays.jl](https://github.com/JuliaIO/DiskArrays.jl) interface (chunk-aware reads, fancy indexing, `view`, chunk-aware broadcast/reductions). HDF5.jl itself does not depend on DiskArrays.jl.
 
 ## v0.17.2
 * Fix variable length strings as attributes (#1130)
