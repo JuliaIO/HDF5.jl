@@ -68,7 +68,12 @@ using Test
 
         @test fapl.alignment == (0, sizeof(Int))
         @test fapl.driver == Drivers.POSIX()
-        @test_throws HDF5.API.H5Error fapl.driver_info
+        if HDF5.API.h5_get_libversion() >= v"2"
+            # HDF5 2.x returns NULL without raising an error when the driver has no driver info
+            @test fapl.driver_info == C_NULL
+        else
+            @test_throws HDF5.API.H5Error fapl.driver_info
+        end
         @test fapl.fclose_degree == :strong
         @test fapl.libver_bounds ==
             (:earliest, HDF5.libver_bound_from_enum(HDF5.API.H5F_LIBVER_LATEST))
