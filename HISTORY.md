@@ -4,10 +4,21 @@ Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases)
 
 ## v0.18.0 (in development)
 * Refactor Dataspaces (#1104)
-* Convert filter packages into package extensions (#1160)
+* Filter packages (`H5Zblosc`, `H5Zbzip2`, `H5Zlz4`, `H5Zzstd`, `H5Zbitshuffle`) remain discrete
+  packages, as in v0.17, instead of being converted into package extensions (#1160). Their
+  fixes made on master (negative `ZstdFilter` levels, guarded `malloc`s) are included.
+* Multiple implementations of the same filter id can now be loaded together (for example
+  `H5Zzstd`, the new `H5ZChunkCodecZstd`, which is based on ChunkCodecs.jl, and the new `H5ZzstdC`, which
+  registers the native C plugin of H5ZzstdC_jll, or a native plugin on
+  `HDF5_PLUGIN_PATH`). `HDF5.Filters.set_priority!`, `activate!`, and the `filter_priority`,
+  `filter_disabled`, and `filter_auto_register` Preferences.jl settings choose which one
+  libhdf5 uses. `HDF5.Filters.register_filter` now records the implementation and registers
+  the highest priority one; filter types that need special registration extend
+  `HDF5.Filters.register_with_hdf5`.
 * Julia 1.9 is the minimum supported Julia version (#1176)
 * Support HDF5 2.0
 * Support negative compression levels in `ZstdFilter`, as the C plugin does
+* Fix leaked datatype identifiers in `read_dataset`/`write_dataset` (never released once the file was closed) and in `datatype(::VLen{<:CharType})`
 * `HDF5.H5DataStore` (supertype of `File`/`Group`) is now `<: AbstractDict{String,Any}`,
   enabling native Julia REPL tab-completion for `store["path<TAB>"]`. **Breaking**:
   `for x in group` now yields `name => object` pairs instead of the bare object (use
@@ -16,7 +27,6 @@ Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases)
   HDF5 copy (use `copy_object` to copy an HDF5 object). `delete!(store, path)` is now
   supported as an alias for `delete_object`. `==`/`hash` remain identity-based as before.
 * `Dataset` now implements the [DiskArrays.jl](https://github.com/JuliaIO/DiskArrays.jl) interface (`Dataset{T,N} <: DiskArrays.AbstractDiskArray{T,N}`), adding `DiskArrays` as a new hard dependency. This gains fancy/boolean-mask indexing, `view`, and chunk-aware broadcast/reduce for free. **Breaking**: `Dataset` is now a parametric type; opening a dataset (`open_dataset`, indexing into a `File`/`Group`) now always queries its datatype/dataspace up front to determine `T`/`N`, so datatype-mapping errors surface at open time rather than at first read.
->>>>>>> h5datastore-abstractdict-ci-fix
 
 ## v0.17.2
 * Fix variable length strings as attributes (#1130)

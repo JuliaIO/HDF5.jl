@@ -81,7 +81,8 @@ end
 # H5DataStore, Attribute, File, Group, Dataset, Datatype, Opaque,
 # Dataspace, Object, Properties, VLen, ChunkStorage, Reference
 
-h5doc(name) = "[`$name`](https://portal.hdfgroup.org/display/HDF5/$(name))"
+import HDF5DocURLs # doc URLs for docstrings, resolved at precompile time
+include("docurls.jl") # h5doc, h5doc_group
 
 include("api/api.jl")
 include("properties.jl")
@@ -140,6 +141,9 @@ function __init__()
     UTF8_LINK_PROPERTIES.create_intermediate_group = true
     ASCII_ATTRIBUTE_PROPERTIES.char_encoding = :ascii
     UTF8_ATTRIBUTE_PROPERTIES.char_encoding = :utf8
+
+    # Read filter implementation settings before any filter package registers itself
+    Filters.load_preferences!()
 
     return nothing
 end
