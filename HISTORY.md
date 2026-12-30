@@ -25,8 +25,12 @@ Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases)
   `for (name, x) in group` or `for x in values(group)`). `copy(store)` and `empty(store)`
   now throw an informative error instead of silently doing something unrelated to a real
   HDF5 copy (use `copy_object` to copy an HDF5 object). `delete!(store, path)` is now
-  supported as an alias for `delete_object`. `==`/`hash` remain identity-based as before.
-* `HDF5.Dataset` is now a parametric type, `Dataset{T,N} <: AbstractArray{T,N}`, so a dataset is a regular Julia array. `T` is the type returned by `read` (e.g. `String` for string datasets) and `N` the number of dimensions. **Breaking**: opening a dataset now queries its datatype and dataspace up front, so datatype-mapping errors surface when the dataset is opened rather than at the first read. Generic `AbstractArray` operations (`sum`, `collect`, broadcasting, ...) now work, reading one element at a time.
+  supported as an alias for `delete_object`. `==`/`hash` of groups and files remain identity-based as before.
+* `HDF5.Dataset` is now a parametric type, `Dataset{T,N} <: AbstractArray{T,N}`, so a dataset is a regular Julia array. `T` is the type returned by `read` (e.g. `String` for string datasets) and `N` the number of dimensions. See [Upgrading to v0.18](https://JuliaIO.github.io/HDF5.jl/stable/upgrading) for code that restores the previous behavior. **Breaking**:
+  * `==`, `isequal` and `hash` on datasets now compare (and read) their contents instead of identity, so two different datasets with equal data are `==` and are the same `Dict` key. Use `===` or an `IdDict` for identity.
+  * `Dataset` is a `UnionAll`: `typeof(d) === HDF5.Dataset` is no longer true. `::HDF5.Dataset` annotations are unaffected; use `::Type{<:HDF5.Dataset}` to dispatch on the type.
+  * Opening a dataset now queries its datatype and dataspace up front, so a datatype that cannot be mapped to a Julia type raises an error when the dataset is opened rather than at the first read.
+  * Generic `AbstractArray` operations (`sum`, `map`, `collect`, iteration, broadcasting, ...) now work, but they read one element at a time and are slow on large datasets. Use `read(dset)`, `dset[]` or block indexing, or [HDF5DiskArrays.jl](https://github.com/JuliaIO/HDF5.jl/tree/master/HDF5DiskArrays).
 * New `HDF5.read_block!`/`HDF5.write_block!` read and write a hyperslab given by unit ranges, and `HDF5.normalized_jl_type` gives the Julia type that `read` returns for a dataset or attribute.
 * New package [HDF5DiskArrays.jl](https://github.com/JuliaIO/HDF5.jl/tree/master/HDF5DiskArrays) provides `HDF5DiskArrays.Dataset`, a wrapper implementing the [DiskArrays.jl](https://github.com/JuliaIO/DiskArrays.jl) interface (chunk-aware reads, fancy indexing, `view`, chunk-aware broadcast/reductions). HDF5.jl itself does not depend on DiskArrays.jl.
 

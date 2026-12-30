@@ -320,7 +320,6 @@ Base.write(parent::Union{File,Group}, name::Union{AbstractString,Nothing}, data;
 
 # Indexing
 
-Base.eachindex(::IndexLinear, A::Dataset) = Base.OneTo(length(A))
 Base.axes(dset::Dataset) = map(Base.OneTo, size(dset))
 Base.axes(dset::Dataset, d::Integer) = Base.OneTo(size(dset, d))
 

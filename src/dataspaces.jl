@@ -146,7 +146,6 @@ end
 function Base.ndims(dspace::Dataspace)
     API.h5s_get_simple_extent_ndims(checkvalid(dspace))
 end
-Base.ndims(dset::Dataset) = dataspace(ndims, dset)
 Base.ndims(attr::Attribute) = dataspace(ndims, attr)
 
 function Base.size(dspace::Dataspace)
