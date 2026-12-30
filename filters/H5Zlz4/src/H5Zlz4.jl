@@ -67,7 +67,7 @@ function H5Z_filter_lz4(
             # outBuf = Vector{UInt8}(undef, origSize)
             @debug "OrigSize" origSize
             origSize <= 0 && error("H5Zlz4: Non-positive origSize for malloc: $origSize")
-            outBuf = Libc.malloc(origSize)
+            outBuf = API.h5_allocate_memory(origSize, false)
             outBuf == C_NULL && error("H5Zlz4: Could not allocate memory via malloc")
             # Julia should throw an error if it cannot allocate this
             roBuf = Ptr{UInt8}(outBuf)
@@ -104,7 +104,7 @@ function H5Z_filter_lz4(
                 roBuf += blockSize
                 decompSize += decompressedBytes
             end
-            Libc.free(unsafe_load(buf))
+            API.h5_free_memory(unsafe_load(buf))
             unsafe_store!(buf, outBuf)
             # `buf_size` is the size of the allocation, not the valid byte count
             unsafe_store!(buf_size, Csize_t(origSize))
@@ -132,7 +132,7 @@ function H5Z_filter_lz4(
                 nBlocks * CodecLz4.LZ4_compressBound(blockSize) + 4 + 8 + nBlocks * 4
             maxDestSize <= 0 &&
                 error("H5Zlz4: Non-positive maxDestSize for malloc: $maxDestSize")
-            outBuf = Libc.malloc(maxDestSize)
+            outBuf = API.h5_allocate_memory(maxDestSize, false)
             outBuf == C_NULL && error("H5Zlz4: Could not allocate memory via malloc")
 
             rpos = Ptr{UInt8}(unsafe_load(buf))
@@ -186,7 +186,7 @@ function H5Z_filter_lz4(
                 outSize += compBlockSize + 4
             end
 
-            Libc.free(unsafe_load(buf))
+            API.h5_free_memory(unsafe_load(buf))
             unsafe_store!(buf, outBuf)
             # `buf_size` must be the allocated size (`maxDestSize`), not the compressed
             # size; HDF5 may reuse the buffer for a larger chunk based on it.
@@ -202,7 +202,7 @@ function H5Z_filter_lz4(
         display(stacktrace(catch_backtrace()))
     finally
         if outBuf != C_NULL
-            Libc.free(outBuf)
+            API.h5_free_memory(outBuf)
         end
     end
     return Csize_t(ret_value)

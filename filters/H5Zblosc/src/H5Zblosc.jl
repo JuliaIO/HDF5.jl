@@ -99,7 +99,11 @@ function blosc_filter(
         # as optional, so HDF5 marks the chunk as uncompressed and proceeds.
         outbuf_size = unsafe_load(buf_size)
         outbuf_size <= 0 && return Csize_t(0)
-        outbuf = Libc.malloc(outbuf_size)
+        outbuf = try
+            API.h5_allocate_memory(outbuf_size, false)
+        catch
+            C_NULL
+        end
         outbuf == C_NULL && return Csize_t(0)
 
         compname = if cd_nelmts >= 7
@@ -112,7 +116,7 @@ function blosc_filter(
         status = Blosc.blosc_compress(
             clevel, doshuffle, typesize, nbytes, unsafe_load(buf), outbuf, nbytes
         )
-        status < 0 && (Libc.free(outbuf); return Csize_t(0))
+        status < 0 && (API.h5_free_memory(outbuf); return Csize_t(0))
     else # decompressing
         # Extract the exact outbuf_size from the buffer header.
         #
@@ -125,19 +129,23 @@ function blosc_filter(
         # Resolved in https://github.com/JuliaLang/julia/pull/43408
         outbuf_size, cbytes, blocksize = Blosc.cbuffer_sizes(in)
         outbuf_size <= 0 && return Csize_t(0)
-        outbuf = Libc.malloc(outbuf_size)
+        outbuf = try
+            API.h5_allocate_memory(outbuf_size, false)
+        catch
+            C_NULL
+        end
         outbuf == C_NULL && return Csize_t(0)
         status = Blosc.blosc_decompress(in, outbuf, outbuf_size)
-        status <= 0 && (Libc.free(outbuf); return Csize_t(0))
+        status <= 0 && (API.h5_free_memory(outbuf); return Csize_t(0))
     end
 
     if status != 0
-        Libc.free(unsafe_load(buf))
+        API.h5_free_memory(unsafe_load(buf))
         unsafe_store!(buf, outbuf)
         unsafe_store!(buf_size, outbuf_size)
         return Csize_t(status) # size of compressed/decompressed data
     end
-    Libc.free(outbuf)
+    API.h5_free_memory(outbuf)
     return Csize_t(0)
 end
 

@@ -42,14 +42,14 @@ function H5Z_filter_zstd(
                 error("zstd_h5plugin: Cannot retrieve decompressed chunk size")
             end
             allocSize = Csize_t(decompSize)
-            outbuf = Libc.malloc(decompSize)
+            outbuf = API.h5_allocate_memory(decompSize, false)
             if outbuf == C_NULL
                 error(
                     "zstd_h5plugin: Cannot allocate memory for outbuf during decompression."
                 )
             end
             decompSize = LibZstd.ZSTD_decompress(outbuf, decompSize, inbuf, origSize)
-            Libc.free(inbuf)
+            API.h5_free_memory(inbuf)
             unsafe_store!(buf, outbuf)
             # `buf_size` is the size of the allocation behind `*buf`, which HDF5
             # may reuse for later chunks; it is not the number of valid bytes.
@@ -74,7 +74,7 @@ function H5Z_filter_zstd(
 
             compSize = LibZstd.ZSTD_compressBound(origSize)
             allocSize = Csize_t(compSize)
-            outbuf = Libc.malloc(compSize)
+            outbuf = API.h5_allocate_memory(compSize, false)
             if outbuf == C_NULL
                 error(
                     "zstd_h5plugin: Cannot allocate memory for outbuf during compression."
@@ -83,7 +83,7 @@ function H5Z_filter_zstd(
 
             compSize = LibZstd.ZSTD_compress(outbuf, compSize, inbuf, origSize, aggression)
 
-            Libc.free(unsafe_load(buf))
+            API.h5_free_memory(unsafe_load(buf))
             unsafe_store!(buf, outbuf)
             # `buf_size` must be the size of the allocation (`allocSize`), not the
             # compressed size: HDF5 may reuse the buffer for a larger chunk on the
@@ -99,7 +99,7 @@ function H5Z_filter_zstd(
         @async @error "H5Zzstd Non-Fatal ERROR: " exception = (e, catch_backtrace())
     finally
         if outbuf != C_NULL
-            Libc.free(outbuf)
+            API.h5_free_memory(outbuf)
         end
     end # try catch finally
     return Csize_t(ret_value)
