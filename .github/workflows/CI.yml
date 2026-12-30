@@ -53,7 +53,7 @@ jobs:
         os:
           - ubuntu-24.04
           - ubuntu-24.04-arm
-          - macOS-26 # Apple Silicon
+          - macOS-15 # Apple Silicon (arm64); a separate runner pool from macOS-latest (macOS 26)
           - windows-2025
         version:
           - '1.10'
@@ -67,6 +67,10 @@ jobs:
           # Keep coverage for Julia 1.10 with HDF5_jll 1.12:
           - {version: '1.10', os: ubuntu-24.04, julia-wordsize: '64', hdf5_jll: '1.12'}
           - {version: '1', os: ubuntu-24.04, julia-wordsize: '64', hdf5_jll: '1.14'}
+        exclude:
+          # macOS runners are scarce and queue for a long time. Linux and Windows already
+          # cover Julia nightly, so do not test nightly on macOS.
+          - {version: nightly, os: macOS-15}
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/cache@v3
