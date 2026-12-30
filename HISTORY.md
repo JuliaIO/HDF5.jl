@@ -2,7 +2,7 @@
 
 Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases) for additional details.
 
-## v0.18.0 (in development)
+## v0.18.0
 * Refactor Dataspaces (#1104)
 * Filter packages (`H5Zblosc`, `H5Zbzip2`, `H5Zlz4`, `H5Zzstd`, `H5Zbitshuffle`) remain discrete
   packages, as in v0.17, instead of being converted into package extensions (#1160). Their
