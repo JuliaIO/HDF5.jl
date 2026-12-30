@@ -2,7 +2,7 @@
 
 Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases) for additional details.
 
-## v0.18.0 (in development)
+## v0.18.0
 * Refactor Dataspaces (#1104)
 * Filter packages (`H5Zblosc`, `H5Zbzip2`, `H5Zlz4`, `H5Zzstd`, `H5Zbitshuffle`) remain discrete
   packages, as in v0.17, instead of being converted into package extensions (#1160). Their
@@ -18,6 +18,10 @@ Please also see the [release notes](https://github.com/JuliaIO/HDF5.jl/releases)
 * Julia 1.9 is the minimum supported Julia version (#1176)
 * Support HDF5 2.0
 * Support negative compression levels in `ZstdFilter`, as the C plugin does
+* Fix heap corruption in the `H5Zzstd` and `H5Zlz4` filters (e.g. `copy_object` of a Zstd-compressed
+  dataset that is still open): `buf_size` now holds the allocated size of the output buffer instead of
+  the compressed size, and is also set when decompressing (#1283, #1286). `H5Zzstd` and `H5Zlz4` are
+  bumped to 0.1.3.
 * Fix leaked datatype identifiers in `read_dataset`/`write_dataset` (never released once the file was closed) and in `datatype(::VLen{<:CharType})`
 * `HDF5.H5DataStore` (supertype of `File`/`Group`) is now `<: AbstractDict{String,Any}`,
   enabling native Julia REPL tab-completion for `store["path<TAB>"]`. **Breaking**:
