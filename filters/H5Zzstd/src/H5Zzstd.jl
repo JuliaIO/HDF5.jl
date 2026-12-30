@@ -41,6 +41,7 @@ function H5Z_filter_zstd(
             if decompSize == 0
                 error("zstd_h5plugin: Cannot retrieve decompressed chunk size")
             end
+            allocSize = Csize_t(decompSize)
             outbuf = Libc.malloc(decompSize)
             if outbuf == C_NULL
                 error(
@@ -50,6 +51,9 @@ function H5Z_filter_zstd(
             decompSize = LibZstd.ZSTD_decompress(outbuf, decompSize, inbuf, origSize)
             Libc.free(inbuf)
             unsafe_store!(buf, outbuf)
+            # `buf_size` is the size of the allocation behind `*buf`, which HDF5
+            # may reuse for later chunks; it is not the number of valid bytes.
+            unsafe_store!(buf_size, allocSize)
             outbuf = C_NULL
             ret_value = Csize_t(decompSize)
         else
@@ -69,6 +73,7 @@ function H5Z_filter_zstd(
             )
 
             compSize = LibZstd.ZSTD_compressBound(origSize)
+            allocSize = Csize_t(compSize)
             outbuf = Libc.malloc(compSize)
             if outbuf == C_NULL
                 error(
@@ -80,7 +85,10 @@ function H5Z_filter_zstd(
 
             Libc.free(unsafe_load(buf))
             unsafe_store!(buf, outbuf)
-            unsafe_store!(buf_size, compSize)
+            # `buf_size` must be the size of the allocation (`allocSize`), not the
+            # compressed size: HDF5 may reuse the buffer for a larger chunk on the
+            # strength of it (e.g. in `H5Ocopy`), overflowing the heap.
+            unsafe_store!(buf_size, allocSize)
             outbuf = C_NULL
             ret_value = compSize
         end

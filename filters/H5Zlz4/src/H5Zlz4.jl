@@ -106,6 +106,8 @@ function H5Z_filter_lz4(
             end
             Libc.free(unsafe_load(buf))
             unsafe_store!(buf, outBuf)
+            # `buf_size` is the size of the allocation, not the valid byte count
+            unsafe_store!(buf_size, Csize_t(origSize))
             outBuf = C_NULL
             ret_value = Csize_t(origSize)
         else
@@ -186,7 +188,9 @@ function H5Z_filter_lz4(
 
             Libc.free(unsafe_load(buf))
             unsafe_store!(buf, outBuf)
-            unsafe_store!(buf_size, outSize)
+            # `buf_size` must be the allocated size (`maxDestSize`), not the compressed
+            # size; HDF5 may reuse the buffer for a larger chunk based on it.
+            unsafe_store!(buf_size, Csize_t(maxDestSize))
             outBuf = C_NULL
             ret_value = Csize_t(outSize)
         end # (flags & API.H5Z_FLAG_REVERSE) != 0
