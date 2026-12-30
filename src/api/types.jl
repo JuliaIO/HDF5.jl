@@ -202,6 +202,22 @@ struct H5Z_class_t # version 2 type H5Z_class2_t
     set_local::Ptr{Cvoid} # The "set local" callback
     filter::Ptr{Cvoid} # The filter callback
 end
+const H5Z_class2_t = H5Z_class_t
+
+# `H5Z_class3_t` (HDF5 2.3.0 and later) is `H5Z_class2_t` followed by `feature_flags`.
+# `H5Zregister` reads `version` to decide which layout it was given, so `version` must be
+# `H5Z_CLASS_T_VERS_3` for this type. Earlier libraries reject that version.
+struct H5Z_class3_t
+    version::Cint # = H5Z_CLASS_T_VERS_3
+    id::H5Z_filter_t # Filter ID number
+    encoder_present::Cuint # Does this filter have an encoder?
+    decoder_present::Cuint # Does this filter have a decoder?
+    name::Ptr{UInt8} # Comment for debugging
+    can_apply::Ptr{Cvoid} # The "can apply" callback
+    set_local::Ptr{Cvoid} # The "set local" callback
+    filter::Ptr{Cvoid} # The filter callback
+    feature_flags::UInt64 # H5Z_FEAT_* flags
+end
 
 # Information about an error; element of error stack.
 # See https://github.com/HDFGroup/hdf5/blob/hdf5-1_12_0/src/H5Epublic.h#L36-L44
@@ -542,7 +558,12 @@ const H5T_VARIABLE = reinterpret(UInt, -1)
 const H5Z_FLAG_MANDATORY = 0x0000
 const H5Z_FLAG_OPTIONAL = 0x0001
 const H5Z_FLAG_REVERSE = 0x0100
-const H5Z_CLASS_T_VERS = 1
+const H5Z_CLASS_T_VERS = 1 # H5Z_class2_t, accepted by all libhdf5 versions
+const H5Z_CLASS_T_VERS_2 = 2 # H5Z_class2_t, only accepted by HDF5 2.3.0 and later
+const H5Z_CLASS_T_VERS_3 = 3 # H5Z_class3_t, only accepted by HDF5 2.3.0 and later
+# Filter feature flags (H5Z_class3_t.feature_flags), HDF5 2.3.0 and later
+const H5Z_FEAT_FILTER_THREADSAFE = UInt64(0x0000000000000001)
+const H5Z_FEAT_FILTER_NO_H5_CALLS = UInt64(0x0000000000000002)
 
 # predefined filters
 const H5Z_FILTER_ALL = H5Z_filter_t(0)
