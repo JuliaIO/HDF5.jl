@@ -295,3 +295,89 @@ using HDF5.Filters: ExternalFilter, isavailable, isencoderenabled, isdecoderenab
     @test isencoderenabled(Lz4Filter)
     @test isdecoderenabled(Lz4Filter)
 end # @testset "filter"
+
+@testset "H5Zzstd buf_size is the allocated size" begin
+    # HDF5 may reuse *buf for a larger chunk if buf_size is large enough, so
+    # buf_size must be the allocation size, not the compressed size.
+    nbytes = 1 << 16
+    inbuf = Libc.calloc(nbytes, 1) # highly compressible
+    bufref = Ref{Ptr{Cvoid}}(inbuf)
+    szref = Ref{Csize_t}(nbytes)
+    cd = Cuint[3]
+    GC.@preserve bufref szref cd begin
+        n = H5Zzstd.H5Z_filter_zstd(
+            Cuint(0),
+            Csize_t(1),
+            pointer(cd),
+            Csize_t(nbytes),
+            Base.unsafe_convert(Ptr{Csize_t}, szref),
+            Base.unsafe_convert(Ptr{Ptr{Cvoid}}, bufref)
+        )
+        @test 0 < n < 1000
+        @test szref[] >= n
+        @test szref[] == H5Zzstd.LibZstd.ZSTD_compressBound(nbytes)
+        n2 = H5Zzstd.H5Z_filter_zstd(
+            Cuint(HDF5.API.H5Z_FLAG_REVERSE),
+            Csize_t(1),
+            pointer(cd),
+            n,
+            Base.unsafe_convert(Ptr{Csize_t}, szref),
+            Base.unsafe_convert(Ptr{Ptr{Cvoid}}, bufref)
+        )
+        @test n2 == nbytes
+        @test szref[] >= n2
+        Libc.free(bufref[])
+    end
+end
+
+@testset "copy_object of an open zstd-compressed dataset" begin
+    x = Float32[k % 3 for i in 1:224, j in 1:222, k in 1:41]
+    src, dst = tempname(), tempname()
+    try
+        h5open(src, "w") do f
+            d = create_dataset(
+                f,
+                "x",
+                Float32,
+                size(x);
+                chunk=(224, 222, 5),
+                filters=[HDF5.Filters.Shuffle(), ZstdFilter(3)]
+            )
+            write(d, x)
+        end
+        for _ in 1:3
+            h5open(src, "r") do f
+                d = f["x"]
+                read(d) # d stays open with its chunks in the cache
+                h5open(o -> HDF5.copy_object(f, "x", o, "x"), dst, "w")
+            end
+            foreach(n -> Libc.free(Libc.malloc(n)), 1:997:200_000)
+        end
+        @test h5open(f -> read(f["x"]), dst, "r") == x
+    finally
+        rm(src; force=true)
+        rm(dst; force=true)
+    end
+end
+
+@testset "H5Zlz4 buf_size is the allocated size" begin
+    nbytes = 1 << 16
+    bufref = Ref{Ptr{Cvoid}}(Libc.calloc(nbytes, 1))
+    szref = Ref{Csize_t}(nbytes)
+    cd = Cuint[0]
+    GC.@preserve bufref szref cd begin
+        pb = Base.unsafe_convert(Ptr{Ptr{Cvoid}}, bufref)
+        ps = Base.unsafe_convert(Ptr{Csize_t}, szref)
+        n = H5Zlz4.H5Z_filter_lz4(
+            Cuint(0), Csize_t(1), pointer(cd), Csize_t(nbytes), ps, pb
+        )
+        @test 0 < n < nbytes
+        @test szref[] > n
+        n2 = H5Zlz4.H5Z_filter_lz4(
+            Cuint(HDF5.API.H5Z_FLAG_REVERSE), Csize_t(1), pointer(cd), n, ps, pb
+        )
+        @test n2 == nbytes
+        @test szref[] >= n2
+        Libc.free(bufref[])
+    end
+end
