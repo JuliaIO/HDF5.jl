@@ -88,7 +88,7 @@ function create_dataset(
             checkvalid(parent), path, dtype, dspace, _link_properties(path), dcpl, dapl
         )
     end
-    Dataset(ds, file(parent), dxpl)
+    Dataset{normalized_jl_type(get_jl_type(dtype)),ndims(dspace)}(ds, file(parent), dxpl)
 end
 create_dataset(
     parent::Union{File,Group},
@@ -320,7 +320,6 @@ Base.write(parent::Union{File,Group}, name::Union{AbstractString,Nothing}, data;
 
 # Indexing
 
-Base.eachindex(::IndexLinear, A::Dataset) = Base.OneTo(length(A))
 Base.axes(dset::Dataset) = map(Base.OneTo, size(dset))
 Base.axes(dset::Dataset, d::Integer) = Base.OneTo(size(dset, d))
 

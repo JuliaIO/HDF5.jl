@@ -67,11 +67,14 @@ export @read,
             :ishdf5,
             :ismmappable,
             :name,
+            :normalized_jl_type,
+            :read_block!,
             :readmmap,
             :refresh,
             :root,
             :set_dims!,
             :start_swmr_write,
+            :write_block!,
         )
     )
 end

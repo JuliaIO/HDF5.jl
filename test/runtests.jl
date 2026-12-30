@@ -88,6 +88,10 @@ end
     include("filter_implementations.jl")
     @debug "chunkstorage"
     include("chunkstorage.jl")
+    @debug "blocks"
+    include("blocks.jl")
+    @debug "abstractarray"
+    include("abstractarray.jl")
     @debug "fileio"
     include("fileio.jl")
     @debug "nonallocating"

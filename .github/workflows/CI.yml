@@ -135,6 +135,37 @@ jobs:
         with:
           project: HDF5TreeCompletion
 
+  HDF5DiskArrays:
+    name: HDF5DiskArrays - julia ${{ matrix.version }} - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version:
+          - '1.10'
+          - '1'
+        os:
+          - ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: julia-actions/cache@v3
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: ${{ matrix.version }}
+      - name: Pkg.develop this checkout's HDF5 into HDF5DiskArrays
+        # See the HDF5TreeCompletion job: the unreleased HDF5 must come from this checkout.
+        shell: julia --project=HDF5DiskArrays {0}
+        run: |
+          using Pkg
+          Pkg.develop(PackageSpec(path="."))
+      - uses: julia-actions/julia-buildpkg@v1
+        with:
+          project: HDF5DiskArrays
+      - uses: julia-actions/julia-runtest@v1
+        with:
+          project: HDF5DiskArrays
+
   integration:
     name: ${{ matrix.package.repo }} - julia ${{ matrix.version }} - ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

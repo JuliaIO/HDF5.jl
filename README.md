@@ -25,6 +25,14 @@ package provides an interface to the HDF5 library for the Julia language.
 
 Please see [HISTORY.md](HISTORY.md) and the [release notes](https://github.com/JuliaIO/HDF5.jl/releases). Most changes have deprecation warnings and may not be listed in the [HISTORY.md](HISTORY.md) file.
 
+### Upgrading to v0.18
+
+v0.18 contains breaking changes; see the [upgrade guide](https://JuliaIO.github.io/HDF5.jl/stable/upgrading) for details and for code that restores the previous behavior. In brief:
+
+* `HDF5.Dataset` is now `Dataset{T,N} <: AbstractArray{T,N}`. As a result, `==`, `isequal` and `hash` on datasets compare (and read) their contents instead of their identity, `typeof(d) === HDF5.Dataset` is no longer true, and opening a dataset now inspects its datatype, so an unmappable datatype raises an error at open time instead of at the first `read`.
+* Generic array functions (`sum`, `map`, `collect`, broadcasting, ...) now work on a `Dataset`, but they read **one element at a time** and are very slow on large datasets. Use `read(dset)`/`dset[]` or index a block instead, or wrap the dataset with [HDF5DiskArrays.jl](HDF5DiskArrays) for chunk-aware reads, reductions and fancy indexing.
+* `Group` and `File` are now `AbstractDict`s: iterating one yields `name => object` pairs, and `copy`/`empty` throw.
+
 ### Installation
 
 ```julia

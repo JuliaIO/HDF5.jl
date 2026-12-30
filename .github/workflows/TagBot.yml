@@ -21,6 +21,7 @@ jobs:
         subdir:
           - ''
           - HDF5DocURLs
+          - HDF5DiskArrays
           - filters/H5Zbitshuffle
           - filters/H5Zblosc
           - filters/H5Zbzip2

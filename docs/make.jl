@@ -36,6 +36,7 @@ makedocs(;
     ),
     pages=[
         "Home" => "index.md",
+        "Upgrading to v0.18" => "upgrading.md",
         "Interface" => [
             "interface/configuration.md",
             "interface/files.md",

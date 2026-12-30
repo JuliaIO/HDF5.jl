@@ -433,5 +433,9 @@ function Base.getindex(dset::Dataset, name::AbstractString)
     open_attribute(dset, name)
 end
 Base.setindex!(dset::Dataset, val, name::AbstractString) = write_attribute(dset, name, val)
+# Disambiguates against Base's `setindex!(::AbstractArray, ::AbstractArray, inds...)`:
+# `dset["attrname"] = arrayval` sets an attribute, it is not array-data assignment.
+Base.setindex!(dset::Dataset, val::AbstractArray, name::AbstractString) =
+    write_attribute(dset, name, val)
 Base.haskey(dset::Union{Dataset,Datatype}, path::AbstractString) =
     API.h5a_exists(checkvalid(dset), path)

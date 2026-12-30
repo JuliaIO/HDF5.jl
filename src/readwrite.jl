@@ -53,13 +53,17 @@ function Base.read(obj::DatasetOrAttribute)
     return val
 end
 
-function Base.getindex(obj::DatasetOrAttribute, I...)
+function _getindex(obj::DatasetOrAttribute, I...)
     dtype = datatype(obj)
     T = get_jl_type(dtype)
     val = generic_read(obj, dtype, T, I...)
     close(dtype)
     return val
 end
+# `Dataset` is an `AbstractArray`, so methods are declared separately for `Dataset` and
+# `Attribute` rather than on `DatasetOrAttribute` to avoid ambiguities with Base's methods.
+Base.getindex(dset::Dataset, I...) = _getindex(dset, I...)
+Base.getindex(attr::Attribute, I...) = _getindex(attr, I...)
 
 function Base.read(obj::DatasetOrAttribute, ::Type{T}, I...) where {T}
     dtype = datatype(obj)
@@ -79,15 +83,8 @@ function Base.read(obj::DatasetOrAttribute, ::Type{String}, I...)
     return val
 end
 
-"""
-    copyto!(output_buffer::AbstractArray{T}, obj::Union{DatasetOrAttribute}) where T
-
-Copy [part of] a HDF5 dataset or attribute to a preallocated output buffer.
-The output buffer must be convertible to a pointer and have a contiguous layout.
-"""
-function Base.copyto!(
-    output_buffer::AbstractArray{T}, obj::DatasetOrAttribute, I...
-) where {T}
+# internal implementation shared by the `Base.copyto!` methods below
+function _copyto!(output_buffer::AbstractArray{T}, obj::DatasetOrAttribute, I...) where {T}
     _check_contiguous(output_buffer)
     dtype = datatype(obj)
     val = nothing
@@ -97,6 +94,75 @@ function Base.copyto!(
         close(dtype)
     end
     return val
+end
+"""
+    copyto!(output_buffer::AbstractArray{T}, obj::Union{DatasetOrAttribute}) where T
+
+Copy [part of] a HDF5 dataset or attribute to a preallocated output buffer.
+The output buffer must be convertible to a pointer and have a contiguous layout.
+"""
+Base.copyto!(output_buffer::AbstractArray{T}, dset::Dataset, I...) where {T} =
+    _copyto!(output_buffer, dset, I...)
+Base.copyto!(output_buffer::AbstractArray{T}, attr::Attribute, I...) where {T} =
+    _copyto!(output_buffer, attr, I...)
+# Disambiguate against Base's `copyto!` methods for `PermutedDimsArray` destinations. Those
+# are not contiguous memory buffers, so read the dataset and copy the result.
+Base.copyto!(dest::PermutedDimsArray{T,N}, src::Dataset{T,N}) where {T,N} =
+    copyto!(dest, read(src))
+Base.copyto!(dest::PermutedDimsArray, src::Dataset) = copyto!(dest, read(src))
+
+"""
+    HDF5.read_block!(output, dset::Dataset, ranges::AbstractUnitRange...)
+
+Read the hyperslab of `dset` selected by one unit range per dimension into `output`, which
+must have size `length.(ranges)`. Elements are converted to the normalized Julia type
+(`HDF5.normalized_jl_type(dset)`), e.g. `String` for variable- and fixed-length strings.
+For a zero-dimensional (scalar) dataset no ranges are given and `output` is a
+zero-dimensional array. Returns `output`.
+
+This is the primitive used by block-oriented array wrappers such as HDF5DiskArrays.jl.
+"""
+function read_block!(output, dset::Dataset, ranges::AbstractUnitRange...)
+    if isempty(ranges)
+        output[] = read(dset)
+    else
+        dtype = datatype(dset)
+        try
+            # `generic_read` needs the raw memory-compatible type (e.g. `Cstring`) to
+            # lay out the read buffer, and itself returns already-normalized values.
+            memtype = get_jl_type(dtype)
+            output .= generic_read(dset, dtype, memtype, ranges...)
+        finally
+            close(dtype)
+        end
+    end
+    return output
+end
+
+"""
+    HDF5.write_block!(dset::Dataset, input, ranges::AbstractUnitRange...)
+
+Write `input` to the hyperslab of `dset` selected by one unit range per dimension.
+If `size(input)` is not `length.(ranges)`, `input` is broadcast up to that size, so a
+scalar or a single-element array fills the block. For a zero-dimensional (scalar) dataset
+no ranges are given. Returns `input`.
+
+This is the primitive used by block-oriented array wrappers such as HDF5DiskArrays.jl.
+"""
+function write_block!(dset::Dataset, input, ranges::AbstractUnitRange...)
+    if isempty(ranges)
+        write(dset, input isa AbstractArray ? input[] : input)
+    else
+        dims = map(length, ranges)
+        T = normalized_jl_type(dset)
+        X = if input isa AbstractArray && size(input) == dims
+            Array(input)
+        else
+            Array{T}(undef, dims) .= input
+        end
+        Base.setindex!(dset, X, ranges...)
+    end
+    return input
 end
 
 # Special handling for reading OPAQUE datasets and attributes
@@ -215,14 +281,8 @@ function _generic_read(
     end
 end
 
-"""
-    similar(obj::DatasetOrAttribute, [::Type{T}], [dims::Integer...]; normalize = true)
-
-Return a `Array{T}` or `Matrix{UInt8}` to that can contain [part of] the dataset.
-
-The `normalize` keyword will normalize the buffer for string and array datatypes.
-"""
-function Base.similar(
+# internal implementation shared by the `Base.similar` methods below
+function _similar(
     obj::DatasetOrAttribute, ::Type{T}, dims::Dims; normalize::Bool=true
 ) where {T}
     filetype = datatype(obj)
@@ -232,12 +292,24 @@ function Base.similar(
         close(filetype)
     end
 end
-Base.similar(
-    obj::DatasetOrAttribute, ::Type{T}, dims::Integer...; normalize::Bool=true
-) where {T} = similar(obj, T, Int.(dims); normalize=normalize)
+"""
+    similar(obj::DatasetOrAttribute, [::Type{T}], [dims::Integer...]; normalize = true)
+
+Return a `Array{T}` or `Matrix{UInt8}` to that can contain [part of] the dataset.
+
+The `normalize` keyword will normalize the buffer for string and array datatypes.
+"""
+Base.similar(obj::Dataset, ::Type{T}, dims::Dims; normalize::Bool=true) where {T} =
+    _similar(obj, T, dims; normalize=normalize)
+Base.similar(obj::Attribute, ::Type{T}, dims::Dims; normalize::Bool=true) where {T} =
+    _similar(obj, T, dims; normalize=normalize)
+Base.similar(obj::Dataset, ::Type{T}, dims::Integer...; normalize::Bool=true) where {T} =
+    similar(obj, T, Int.(dims); normalize=normalize)
+Base.similar(obj::Attribute, ::Type{T}, dims::Integer...; normalize::Bool=true) where {T} =
+    similar(obj, T, Int.(dims); normalize=normalize)
 
 # Base.similar without specifying the Julia type
-function Base.similar(obj::DatasetOrAttribute, dims::Dims; normalize::Bool=true)
+function _similar(obj::DatasetOrAttribute, dims::Dims; normalize::Bool=true)
     filetype = datatype(obj)
     try
         T = get_jl_type(filetype)
@@ -246,7 +318,13 @@ function Base.similar(obj::DatasetOrAttribute, dims::Dims; normalize::Bool=true)
         close(filetype)
     end
 end
-Base.similar(obj::DatasetOrAttribute, dims::Integer...; normalize::Bool=true) =
+Base.similar(obj::Dataset, dims::Dims; normalize::Bool=true) =
+    _similar(obj, dims; normalize=normalize)
+Base.similar(obj::Attribute, dims::Dims; normalize::Bool=true) =
+    _similar(obj, dims; normalize=normalize)
+Base.similar(obj::Dataset, dims::Integer...; normalize::Bool=true) =
+    similar(obj, Int.(dims); normalize=normalize)
+Base.similar(obj::Attribute, dims::Integer...; normalize::Bool=true) =
     similar(obj, Int.(dims); normalize=normalize)
 
 # Opaque types
