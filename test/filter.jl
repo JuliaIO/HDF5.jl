@@ -306,16 +306,21 @@ end # @testset "filter"
     cd = Cuint[3]
     GC.@preserve bufref szref cd begin
         n = H5Zzstd.H5Z_filter_zstd(
-            Cuint(0), Csize_t(1), pointer(cd), Csize_t(nbytes),
+            Cuint(0),
+            Csize_t(1),
+            pointer(cd),
+            Csize_t(nbytes),
             Base.unsafe_convert(Ptr{Csize_t}, szref),
             Base.unsafe_convert(Ptr{Ptr{Cvoid}}, bufref)
         )
         @test 0 < n < 1000
         @test szref[] >= n
         @test szref[] == H5Zzstd.LibZstd.ZSTD_compressBound(nbytes)
-        cbuf = bufref[]
         n2 = H5Zzstd.H5Z_filter_zstd(
-            Cuint(HDF5.API.H5Z_FLAG_REVERSE), Csize_t(1), pointer(cd), n,
+            Cuint(HDF5.API.H5Z_FLAG_REVERSE),
+            Csize_t(1),
+            pointer(cd),
+            n,
             Base.unsafe_convert(Ptr{Csize_t}, szref),
             Base.unsafe_convert(Ptr{Ptr{Cvoid}}, bufref)
         )
@@ -331,8 +336,12 @@ end
     try
         h5open(src, "w") do f
             d = create_dataset(
-                f, "x", Float32, size(x);
-                chunk=(224, 222, 5), filters=[HDF5.Filters.Shuffle(), ZstdFilter(3)]
+                f,
+                "x",
+                Float32,
+                size(x);
+                chunk=(224, 222, 5),
+                filters=[HDF5.Filters.Shuffle(), ZstdFilter(3)]
             )
             write(d, x)
         end
@@ -359,7 +368,9 @@ end
     GC.@preserve bufref szref cd begin
         pb = Base.unsafe_convert(Ptr{Ptr{Cvoid}}, bufref)
         ps = Base.unsafe_convert(Ptr{Csize_t}, szref)
-        n = H5Zlz4.H5Z_filter_lz4(Cuint(0), Csize_t(1), pointer(cd), Csize_t(nbytes), ps, pb)
+        n = H5Zlz4.H5Z_filter_lz4(
+            Cuint(0), Csize_t(1), pointer(cd), Csize_t(nbytes), ps, pb
+        )
         @test 0 < n < nbytes
         @test szref[] > n
         n2 = H5Zlz4.H5Z_filter_lz4(
