@@ -68,8 +68,9 @@ using Test
 
         @test fapl.alignment == (0, sizeof(Int))
         @test fapl.driver == Drivers.POSIX()
-        if HDF5.API.h5_get_libversion() >= v"2"
-            # HDF5 2.x returns NULL without raising an error when the driver has no driver info
+        if HDF5.API.h5_get_libversion() >= v"2.3"
+            # HDF5 >= 2.3.0 returns NULL without raising an error when the driver has no
+            # driver info (HDFGroup/hdf5#6651, fixed by #6652)
             @test fapl.driver_info == C_NULL
         else
             @test_throws HDF5.API.H5Error fapl.driver_info
