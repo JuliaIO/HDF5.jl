@@ -22,13 +22,19 @@
 ### HDF5 General library functions
 ###
 
+@bind h5_allocate_memory(size::Csize_t, clear::hbool_t)::Ptr{Cvoid} "Error allocating memory"
+@bind h5_atclose(func::Ptr{Cvoid}, ctx::Ptr{Cvoid})::herr_t "Error registering atclose callback" (v"1.14.0", nothing)
+@bind h5_check_version(majnum::Cuint, minnum::Cuint, relnum::Cuint)::herr_t "HDF5 header and library versions are incompatible"
 @bind h5_close()::herr_t "Error closing the HDF5 resources"
 @bind h5_dont_atexit()::herr_t "Error calling dont_atexit"
 @bind h5_free_memory(buf::Ptr{Cvoid})::herr_t "Error freeing memory"
 @bind h5_garbage_collect()::herr_t "Error on garbage collect"
+@bind h5_get_free_list_sizes(reg_size::Ptr{Csize_t}, arr_size::Ptr{Csize_t}, blk_size::Ptr{Csize_t}, fac_size::Ptr{Csize_t})::herr_t "Error getting free list sizes" (v"1.10.7", nothing)
 @bind h5_get_libversion(majnum::Ref{Cuint}, minnum::Ref{Cuint}, relnum::Ref{Cuint})::herr_t "Error getting HDF5 library version"
+@bind h5_is_library_terminating(is_terminating::Ref{Cuchar})::herr_t "Error determining whether library is terminating" (v"1.14.0", nothing)
 @bind h5_is_library_threadsafe(is_ts::Ref{Cuchar})::herr_t "Error determining thread safety"
 @bind h5_open()::herr_t "Error initializing the HDF5 library"
+@bind h5_resize_memory(mem::Ptr{Cvoid}, size::Csize_t)::Ptr{Cvoid} "Error resizing memory"
 @bind h5_set_free_list_limits(reg_global_lim::Cint, reg_list_lim::Cint, arr_global_lim::Cint, arr_list_lim::Cint, blk_global_lim::Cint, blk_list_lim::Cint)::herr_t "Error setting limits on free lists"
 
 ###

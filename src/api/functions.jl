@@ -12,6 +12,56 @@ _libhdf5_build_ver = let
     end
 
 """
+    h5_allocate_memory(size::Csize_t, clear::hbool_t) -> Ptr{Cvoid}
+
+See `libhdf5` documentation for $(h5doc("H5allocate_memory")).
+"""
+function h5_allocate_memory(size, clear)
+    lock(liblock)
+    var"#status#" = try
+            ccall((:H5allocate_memory, libhdf5), Ptr{Cvoid}, (Csize_t, hbool_t), size, clear)
+        finally
+            unlock(liblock)
+        end
+    var"#status#" == C_NULL && @h5error("Error allocating memory")
+    return var"#status#"
+end
+
+@static if v"1.14.0" ≤ _libhdf5_build_ver
+    @doc """
+        h5_atclose(func::Ptr{Cvoid}, ctx::Ptr{Cvoid})
+
+    See `libhdf5` documentation for $(h5doc("H5atclose")).
+    """
+    function h5_atclose(func, ctx)
+        lock(liblock)
+        var"#status#" = try
+                ccall((:H5atclose, libhdf5), herr_t, (Ptr{Cvoid}, Ptr{Cvoid}), func, ctx)
+            finally
+                unlock(liblock)
+            end
+        var"#status#" < herr_t(0) && @h5error("Error registering atclose callback")
+        return nothing
+    end
+end
+
+"""
+    h5_check_version(majnum::Cuint, minnum::Cuint, relnum::Cuint)
+
+See `libhdf5` documentation for $(h5doc("H5check_version")).
+"""
+function h5_check_version(majnum, minnum, relnum)
+    lock(liblock)
+    var"#status#" = try
+            ccall((:H5check_version, libhdf5), herr_t, (Cuint, Cuint, Cuint), majnum, minnum, relnum)
+        finally
+            unlock(liblock)
+        end
+    var"#status#" < herr_t(0) && @h5error("HDF5 header and library versions are incompatible")
+    return nothing
+end
+
+"""
     h5_close()
 
 See `libhdf5` documentation for $(h5doc("H5close")).
@@ -75,6 +125,24 @@ function h5_garbage_collect()
     return nothing
 end
 
+@static if v"1.10.7" ≤ _libhdf5_build_ver
+    @doc """
+        h5_get_free_list_sizes(reg_size::Ptr{Csize_t}, arr_size::Ptr{Csize_t}, blk_size::Ptr{Csize_t}, fac_size::Ptr{Csize_t})
+
+    See `libhdf5` documentation for $(h5doc("H5get_free_list_sizes")).
+    """
+    function h5_get_free_list_sizes(reg_size, arr_size, blk_size, fac_size)
+        lock(liblock)
+        var"#status#" = try
+                ccall((:H5get_free_list_sizes, libhdf5), herr_t, (Ptr{Csize_t}, Ptr{Csize_t}, Ptr{Csize_t}, Ptr{Csize_t}), reg_size, arr_size, blk_size, fac_size)
+            finally
+                unlock(liblock)
+            end
+        var"#status#" < herr_t(0) && @h5error("Error getting free list sizes")
+        return nothing
+    end
+end
+
 """
     h5_get_libversion(majnum::Ref{Cuint}, minnum::Ref{Cuint}, relnum::Ref{Cuint})
 
@@ -89,6 +157,24 @@ function h5_get_libversion(majnum, minnum, relnum)
         end
     var"#status#" < herr_t(0) && @h5error("Error getting HDF5 library version")
     return nothing
+end
+
+@static if v"1.14.0" ≤ _libhdf5_build_ver
+    @doc """
+        h5_is_library_terminating(is_terminating::Ref{Cuchar})
+
+    See `libhdf5` documentation for $(h5doc("H5is_library_terminating")).
+    """
+    function h5_is_library_terminating(is_terminating)
+        lock(liblock)
+        var"#status#" = try
+                ccall((:H5is_library_terminating, libhdf5), herr_t, (Ref{Cuchar},), is_terminating)
+            finally
+                unlock(liblock)
+            end
+        var"#status#" < herr_t(0) && @h5error("Error determining whether library is terminating")
+        return nothing
+    end
 end
 
 """
@@ -121,6 +207,22 @@ function h5_open()
         end
     var"#status#" < herr_t(0) && @h5error("Error initializing the HDF5 library")
     return nothing
+end
+
+"""
+    h5_resize_memory(mem::Ptr{Cvoid}, size::Csize_t) -> Ptr{Cvoid}
+
+See `libhdf5` documentation for $(h5doc("H5resize_memory")).
+"""
+function h5_resize_memory(mem, size)
+    lock(liblock)
+    var"#status#" = try
+            ccall((:H5resize_memory, libhdf5), Ptr{Cvoid}, (Ptr{Cvoid}, Csize_t), mem, size)
+        finally
+            unlock(liblock)
+        end
+    var"#status#" == C_NULL && @h5error("Error resizing memory")
+    return var"#status#"
 end
 
 """

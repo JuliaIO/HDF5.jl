@@ -23,22 +23,34 @@ documented here.
 ---
 
 ## [[`H5`](https://support.hdfgroup.org/documentation/hdf5/latest/group___h5.html) — General Library Functions](@id H5)
+- [`h5_allocate_memory`](@ref h5_allocate_memory)
+- [`h5_atclose`](@ref h5_atclose)
+- [`h5_check_version`](@ref h5_check_version)
 - [`h5_close`](@ref h5_close)
 - [`h5_dont_atexit`](@ref h5_dont_atexit)
 - [`h5_free_memory`](@ref h5_free_memory)
 - [`h5_garbage_collect`](@ref h5_garbage_collect)
+- [`h5_get_free_list_sizes`](@ref h5_get_free_list_sizes)
 - [`h5_get_libversion`](@ref h5_get_libversion)
+- [`h5_is_library_terminating`](@ref h5_is_library_terminating)
 - [`h5_is_library_threadsafe`](@ref h5_is_library_threadsafe)
 - [`h5_open`](@ref h5_open)
+- [`h5_resize_memory`](@ref h5_resize_memory)
 - [`h5_set_free_list_limits`](@ref h5_set_free_list_limits)
 ```@docs
+h5_allocate_memory
+h5_atclose
+h5_check_version
 h5_close
 h5_dont_atexit
 h5_free_memory
 h5_garbage_collect
+h5_get_free_list_sizes
 h5_get_libversion
+h5_is_library_terminating
 h5_is_library_threadsafe
 h5_open
+h5_resize_memory
 h5_set_free_list_limits
 ```
 
