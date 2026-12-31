@@ -1118,3 +1118,31 @@ function h5p_get_fapl_mpio end
 See `libhdf5` documentation for $(h5doc("H5Pset_fapl_mpio")).
 """
 function h5p_set_fapl_mpio end
+
+"""
+    h5z_register(filter_class::H5Z_class3_t)
+
+Register a filter described by an `H5Z_class3_t`, which carries the filter's feature flags
+(`H5Z_FEAT_FILTER_THREADSAFE`, `H5Z_FEAT_FILTER_NO_H5_CALLS`). The `version` field must be
+`H5Z_CLASS_T_VERS_3`. This requires HDF5 2.3.0 or later: earlier libraries reject the
+`H5Z_class3_t` version and throw an `H5Error`.
+
+See `libhdf5` documentation for $(h5doc("H5Zregister")).
+"""
+function h5z_register(filter_class::H5Z_class3_t)
+    cls = Ref(filter_class)
+    lock(liblock)
+    # `H5Zregister` takes a `const void *` and inspects `version` to find the layout
+    var"#status#" = try
+        GC.@preserve cls ccall(
+            (:H5Zregister, libhdf5),
+            herr_t,
+            (Ptr{Cvoid},),
+            Base.unsafe_convert(Ptr{Cvoid}, cls)
+        )
+    finally
+        unlock(liblock)
+    end
+    var"#status#" < herr_t(0) && @h5error("Unable to register new filter")
+    return nothing
+end
