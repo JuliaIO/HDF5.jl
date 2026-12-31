@@ -114,6 +114,9 @@ end
     @test convert(HDF5.API.H5_iter_t, -1) == HDF5.API.H5_ITER_ERROR
 end
 
+# Must be a top-level function: @cfunction closures are unsupported on ARM
+h5z_class3_test_filter(flags, cd_nelmts, cd_values, nbytes, buf_size, buf) = nbytes
+
 @testset "H5Z_class_t layouts" begin
     API = HDF5.API
     # H5Z_class3_t is H5Z_class2_t followed by a 64-bit feature flags field
@@ -129,9 +132,8 @@ end
         sizeof(API.H5Z_class_t)
     @test sizeof(API.H5Z_class3_t) == sizeof(API.H5Z_class_t) + sizeof(UInt64)
 
-    noop(flags, cd_nelmts, cd_values, nbytes, buf_size, buf) = nbytes
     filter_fn = @cfunction(
-        $noop,
+        h5z_class3_test_filter,
         Csize_t,
         (Cuint, Csize_t, Ptr{Cuint}, Csize_t, Ptr{Csize_t}, Ptr{Ptr{Cvoid}})
     )
