@@ -42,7 +42,7 @@ function H5Z_filter_bzip2(
             outbuflen = nbytes * 3 + 1
             outbuflen <= 0 &&
                 error("H5Zbzip2: Non-positive outbuflen for malloc: $outbuflen.")
-            outbuf = Libc.malloc(outbuflen)
+            outbuf = API.h5_allocate_memory(outbuflen, false)
             if outbuf == C_NULL
                 error("H5Zbzip2: memory allocation failed for bzip2 decompression.")
             end
@@ -74,7 +74,7 @@ function H5Z_filter_bzip2(
                 if cont && stream.avail_out == 0
                     # Grow the output buffer
                     newbuflen = outbuflen * 2
-                    newbuf = Libc.realloc(outbuf, newbuflen)
+                    newbuf = API.h5_resize_memory(outbuf, newbuflen)
                     if newbuf == C_NULL
                         error("H5Zbzip2: memory allocation failed for bzip2 decompression.")
                     end
@@ -110,7 +110,7 @@ function H5Z_filter_bzip2(
             outbuflen = nbytes + nbytes ÷ 100 + 600 # worse case (bzip2 docs)
             outbuflen <= 0 &&
                 error("H5Zbzip2: Non-positive outbuflen for malloc: $outbuflen.")
-            outbuf = Libc.malloc(outbuflen)
+            outbuf = API.h5_allocate_memory(outbuflen, false)
             @debug "Allocated" outbuflen outbuf
             if outbuf == C_NULL
                 error("H5Zbzip2: Memory allocation failed for bzip2 compression")
@@ -127,7 +127,7 @@ function H5Z_filter_bzip2(
                 error("H5Zbzip2: bzip2 compression failed with error $ret.")
             end
         end # if flags & API.H5Z_FLAG_REVERSE != 0
-        Libc.free(unsafe_load(buf))
+        API.h5_free_memory(unsafe_load(buf))
         unsafe_store!(buf, outbuf)
         unsafe_store!(buf_size, outbuflen)
 
@@ -135,7 +135,7 @@ function H5Z_filter_bzip2(
         #  "In the case of failure, the return value is 0 (zero) and all pointer arguments are left unchanged."
         outdatalen = Csize_t(0)
         if outbuf != C_NULL
-            Libc.free(outbuf)
+            API.h5_free_memory(outbuf)
         end
         @error "H5Zbzip2.jl Non-Fatal ERROR: " err
         display(stacktrace(catch_backtrace()))

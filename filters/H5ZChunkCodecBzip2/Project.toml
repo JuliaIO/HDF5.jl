@@ -1,7 +1,7 @@
 name = "H5ZChunkCodecBzip2"
 uuid = "0287c893-3980-4707-9af6-5d56f7423719"
 authors = ["HDF5.jl contributors: https://github.com/JuliaIO/HDF5.jl/contributors"]
-version = "0.1.0"
+version = "0.1.1"
 
 [deps]
 ChunkCodecCore = "0b6fb165-00bc-4d37-ab8b-79f91016dbe1"
@@ -11,5 +11,5 @@ HDF5 = "f67ccb44-e63f-5c2f-98bd-6dc0ccc4ba2f"
 [compat]
 ChunkCodecCore = "0.4, 0.5, 1"
 ChunkCodecLibBzip2 = "0.1, 0.2, 0.3"
-HDF5 = "0.17, 0.18"
+HDF5 = "0.18.1"
 julia = "1.10"

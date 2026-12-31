@@ -209,7 +209,7 @@ function H5Z_filter_bitshuffle(
         buf_size_out <= 0 && error(
             "bitshuffle_h5plugin: Non-positive buf_size_out for malloc: $buf_size_out"
         )
-        out_buf = Libc.malloc(buf_size_out)
+        out_buf = API.h5_allocate_memory(buf_size_out, false)
         if out_buf == C_NULL
             error(
                 "bitshuffle_h5plugin: Cannot allocate memory for outbuf during decompression"
@@ -323,7 +323,7 @@ function H5Z_filter_bitshuffle(
             error("h5plugin_bitshuffle: Error in bitshuffle with code $err")
         end
 
-        Libc.free(unsafe_load(buf))
+        API.h5_free_memory(unsafe_load(buf))
         unsafe_store!(buf, out_buf)
         unsafe_store!(buf_size, Csize_t(buf_size_out))
         out_buf = C_NULL
@@ -338,7 +338,7 @@ function H5Z_filter_bitshuffle(
 
     finally
         if out_buf != C_NULL
-            Libc.free(out_buf)
+            API.h5_free_memory(out_buf)
         end
     end
 

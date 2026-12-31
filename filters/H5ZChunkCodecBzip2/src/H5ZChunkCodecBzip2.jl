@@ -44,10 +44,10 @@ function H5Z_filter_chunkcodec_bzip2(
             encode(BZ2EncodeOptions(; blockSize100k=blocksize), src)
         end::Vector{UInt8}
         n = length(out)
-        outbuf = Libc.malloc(max(n, 1))
+        outbuf = API.h5_allocate_memory(max(n, 1), false)
         outbuf == C_NULL && throw(OutOfMemoryError())
         GC.@preserve out unsafe_copyto!(Ptr{UInt8}(outbuf), pointer(out), n)
-        Libc.free(inbuf)
+        API.h5_free_memory(inbuf)
         unsafe_store!(buf, outbuf)
         unsafe_store!(buf_size, max(n, 1))
         outbuf = C_NULL
@@ -61,7 +61,7 @@ function H5Z_filter_chunkcodec_bzip2(
         )
         return Csize_t(0)
     finally
-        outbuf == C_NULL || Libc.free(outbuf)
+        outbuf == C_NULL || API.h5_free_memory(outbuf)
     end
 end
 
